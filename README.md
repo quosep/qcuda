@@ -1,6 +1,6 @@
-# Quantulate-X QCUDA
+# Quosep QCUDA
 
-QCUDA is the optional NVIDIA GPU backend layer for Quantulate-X. The initial dense state-vector backend is implemented; real-device differential validation and performance measurements are still pending.
+QCUDA is the optional NVIDIA GPU backend layer for Quosep. The initial dense state-vector backend is implemented; real-device differential validation and performance measurements are still pending.
 
 The initial target is a dense complex-f64 state-vector backend implementing QSim's `ExecutionBackend` contract. CUDA support is opt-in:
 
@@ -58,4 +58,4 @@ A CUDA-enabled runtime requires a compatible NVIDIA driver and NVRTC library. Th
 
 ## Design
 
-See the [QCUDA specification](https://github.com/quantulate-x/docs/blob/main/specifications/qcuda.md).
+See the [QCUDA specification](https://github.com/quosep/docs/blob/main/specifications/qcuda.md).
