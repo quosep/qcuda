@@ -1,7 +1,7 @@
 use cudarc::driver::PushKernelArg;
 use num_complex::Complex64;
-use quantulate_x_qci::{Circuit, Gate, Operation};
-use quantulate_x_qsim::{
+use quosep_qci::{Circuit, Gate, Operation};
+use quosep_qsim::{
     BackendCapabilities, ExecutionBackend, ExecutionMode, ExecutionOutput, ExecutionRequest,
     SimulationError,
 };
@@ -277,7 +277,7 @@ impl ExecutionBackend for CudaBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use quantulate_x_qci::{GateOperation, Parameter};
+    use quosep_qci::{GateOperation, Parameter};
 
     #[test]
     fn gate_codes_are_stable_and_dense() {
@@ -369,8 +369,8 @@ mod tests {
     #[test]
     #[ignore = "requires an NVIDIA GPU and a compatible CUDA/NVRTC runtime"]
     fn gpu_statevector_matches_qsim_reference_for_gates_and_controls() {
-        use quantulate_x_qci::Control;
-        use quantulate_x_qsim::run_statevector;
+        use quosep_qci::Control;
+        use quosep_qsim::run_statevector;
 
         let mut circuit = Circuit::new(3);
         for gate in [
@@ -462,7 +462,7 @@ mod tests {
                 ExecutionRequest::new(
                     ExecutionMode::Shots {
                         shots: 8,
-                        output: quantulate_x_qsim::ShotOutput::Detailed,
+                        output: quosep_qsim::ShotOutput::Detailed,
                     },
                     0
                 )
