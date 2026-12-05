@@ -15,8 +15,8 @@ cuda = [
 ]
 
 [dependencies]
-quosep-qci = { git = "https://github.com/quosep/qci", rev = "58230c4e90c189a62f125ded9116c4f4eea54140", default-features = false, optional = true }
-quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "08eba767f83de9bca9013509031e80e9d2179ee1", optional = true }
+quosep-qci = { git = "https://github.com/quosep/qci", rev = "3dd22792a6b0a114eb348682205e2171df7b5734", default-features = false, optional = true }
+quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "b62c496c02452ece42db77589fecb08f0cb7e66d", optional = true }
 num-complex = { version = "0.4", optional = true }
 thiserror = { version = "2", optional = true }
 cudarc = { version = "0.19.10", optional = true, default-features = false, features = ["cuda-13030", "driver", "nvrtc", "dynamic-loading"] }
