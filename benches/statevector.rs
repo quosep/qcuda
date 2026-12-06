@@ -11,7 +11,8 @@ use std::time::Instant;
 const LAYER_COUNTS: [usize; 2] = [2, 8];
 const WARMUP_RUNS: usize = 1;
 const SAMPLES: usize = 3;
-const ITERATIONS_PER_SAMPLE: usize = 3;
+const CUDA_ITERATIONS_PER_SAMPLE: usize = 3;
+const CPU_ITERATIONS_PER_SAMPLE: usize = 1;
 const QUBIT_COUNTS: [u32; 3] = [8, 12, 16];
 
 #[derive(Clone, Copy)]
@@ -197,12 +198,12 @@ fn main() -> Result<(), Box<dyn Error>> {
 
                 let cuda_ns = median_ns_per_execution(
                     || execute_cuda(&backend, &circuit, request),
-                    ITERATIONS_PER_SAMPLE,
+                    CUDA_ITERATIONS_PER_SAMPLE,
                     SAMPLES,
                 )?;
                 let cpu_ns = median_ns_per_execution(
                     || execute_cpu(&circuit),
-                    ITERATIONS_PER_SAMPLE,
+                    CPU_ITERATIONS_PER_SAMPLE,
                     SAMPLES,
                 )?;
 
