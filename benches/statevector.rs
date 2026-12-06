@@ -180,8 +180,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         for layers in LAYER_COUNTS {
             for kind in WorkloadKind::ALL {
                 let circuit = build_circuit(num_qubits, layers, kind);
-                let (gate_count, controlled_gate_count, control_count) =
-                    operation_counts(&circuit);
+                let (gate_count, controlled_gate_count, control_count) = operation_counts(&circuit);
 
                 let cold_ns = if first_execution {
                     let started = Instant::now();
