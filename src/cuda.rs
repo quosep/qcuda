@@ -309,7 +309,7 @@ impl CudaBackend {
 
         if host_state.capacity() < scalar_count {
             host_state
-                .try_reserve_exact(scalar_count)
+                .try_reserve_exact(scalar_count.saturating_sub(host_state.len()))
                 .map_err(|error| CudaBackendError::HostAllocation(error.to_string()))?;
         }
         host_state.resize(scalar_count, 0.0);
@@ -318,7 +318,7 @@ impl CudaBackend {
 
         if device_state
             .as_ref()
-            .is_none_or(|buffer| buffer.len() != scalar_count)
+            .is_none_or(|buffer| buffer.len() < scalar_count)
         {
             *device_state = Some(self.stream.alloc_zeros(scalar_count)?);
         }
@@ -330,7 +330,7 @@ impl CudaBackend {
         collect_control_data_into(circuit, host_controls)?;
         if device_controls
             .as_ref()
-            .is_none_or(|buffer| buffer.len() != host_controls.len())
+            .is_none_or(|buffer| buffer.len() < host_controls.len())
         {
             *device_controls = Some(self.stream.alloc_zeros(host_controls.len())?);
         }
@@ -343,7 +343,7 @@ impl CudaBackend {
 
         if host_result.capacity() < scalar_count {
             host_result
-                .try_reserve_exact(scalar_count)
+                .try_reserve_exact(scalar_count.saturating_sub(host_result.len()))
                 .map_err(|error| CudaBackendError::HostAllocation(error.to_string()))?;
         }
         host_result.resize(scalar_count, 0.0);
@@ -448,6 +448,21 @@ mod tests {
         let mut controls = Vec::new();
         collect_control_data_into(&circuit, &mut controls).unwrap();
         assert_eq!(controls, vec![0]);
+    }
+
+    #[test]
+    fn control_data_reuses_existing_host_capacity() {
+        let circuit = Circuit::new(2);
+        let mut controls = Vec::with_capacity(8);
+        collect_control_data_into(&circuit, &mut controls).unwrap();
+        let capacity = controls.capacity();
+        let pointer = controls.as_ptr();
+
+        collect_control_data_into(&circuit, &mut controls).unwrap();
+
+        assert_eq!(controls, vec![0]);
+        assert_eq!(controls.capacity(), capacity);
+        assert_eq!(controls.as_ptr(), pointer);
     }
 
     #[test]
