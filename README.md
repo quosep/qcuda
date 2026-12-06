@@ -81,7 +81,38 @@ Run the ignored differential test on a CUDA-equipped machine:
 cargo test --features cuda -- --ignored
 ```
 
-A CUDA-enabled runtime requires a compatible NVIDIA driver and NVRTC library. The crate uses CUDA 13.3 bindings with dynamic loading; CUDA libraries are not required at link time.
+## Benchmarks
+
+Run the state-vector benchmark on a machine with a compatible NVIDIA driver
+and NVRTC runtime:
+
+```sh
+cargo bench --features cuda --bench statevector
+```
+
+Pass a CUDA device ordinal after `--` to select a non-default device:
+
+```sh
+cargo bench --features cuda --bench statevector -- 1
+```
+
+The harness compares QSim's CPU reference implementation with QCUDA for
+8-, 12-, and 16-qubit circuits. It reports backend initialization separately,
+then measures the first execution with an empty workspace and repeated
+executions after workspace reuse. Repeated timings are medians of five samples
+of ten executions each, after two warmup executions. The measurements include
+host/device transfers and output allocation, so they represent end-to-end
+backend execution rather than kernel-only time.
+
+These benchmarks require actual CUDA hardware and are intentionally not part
+of CPU-only CI. Results depend on the GPU, driver, power state, and system load;
+do not compare results from different machines as if they were controlled
+measurements. No performance claim is made until the harness has been run on
+real hardware.
+
+A CUDA-enabled runtime requires a compatible NVIDIA driver and NVRTC library.
+The crate uses CUDA 13.3 bindings with dynamic loading; CUDA libraries are not
+required at link time.
 
 ## Design
 
