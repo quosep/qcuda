@@ -1,6 +1,6 @@
 # Quosep QCUDA
 
-QCUDA is the optional NVIDIA GPU backend layer for Quosep. The initial dense state-vector backend is implemented; real-device differential validation and performance measurements are still pending.
+QCUDA is the optional NVIDIA GPU backend layer for Quosep. The initial dense state-vector backend is implemented; host-side state-vector and control-buffer allocations use fallible reservation. Real-device differential validation and performance measurements are still pending.
 
 The initial target is a dense complex-f64 state-vector backend implementing QSim's `ExecutionBackend` contract. CUDA support is opt-in:
 
