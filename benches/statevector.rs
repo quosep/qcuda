@@ -129,16 +129,25 @@ fn main() -> Result<(), Box<dyn Error>> {
             ITERATIONS_PER_SAMPLE,
             SAMPLES,
         )?;
-        let cpu_ns = median_ns_per_execution(
-            || execute_cpu(&circuit),
-            ITERATIONS_PER_SAMPLE,
-            SAMPLES,
-        )?;
+        let cpu_ns =
+            median_ns_per_execution(|| execute_cpu(&circuit), ITERATIONS_PER_SAMPLE, SAMPLES)?;
 
-        println!("{num_qubits} qubits ({} operations):", circuit.operations.len());
-        println!("  CUDA backend initialization: {:.3} ms", initialization_ns / 1.0e6);
-        println!("  CUDA first execution / cold workspace: {:.3} ms", cold_ns / 1.0e6);
-        println!("  CUDA repeated execution / warm workspace: {:.3} ms", cuda_ns / 1.0e6);
+        println!(
+            "{num_qubits} qubits ({} operations):",
+            circuit.operations.len()
+        );
+        println!(
+            "  CUDA backend initialization: {:.3} ms",
+            initialization_ns / 1.0e6
+        );
+        println!(
+            "  CUDA first execution / cold workspace: {:.3} ms",
+            cold_ns / 1.0e6
+        );
+        println!(
+            "  CUDA repeated execution / warm workspace: {:.3} ms",
+            cuda_ns / 1.0e6
+        );
         println!("  QSim CPU reference: {:.3} ms", cpu_ns / 1.0e6);
         println!("  CPU / CUDA warm ratio: {:.2}x", cpu_ns / cuda_ns);
         println!();
