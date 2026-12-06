@@ -20,8 +20,3 @@ quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "b62c496c02452ece4
 num-complex = { version = "0.4", optional = true }
 thiserror = { version = "2", optional = true }
 cudarc = { version = "0.19.10", optional = true, default-features = false, features = ["cuda-13030", "driver", "nvrtc", "dynamic-loading"] }
-
-[[bench]]
-name = "statevector"
-harness = false
-required-features = ["cuda"]
