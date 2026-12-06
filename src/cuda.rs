@@ -324,9 +324,7 @@ impl CudaBackend {
         }
         self.stream.memcpy_htod(
             host_state,
-            device_state
-                .as_mut()
-                .expect("state buffer initialized"),
+            device_state.as_mut().expect("state buffer initialized"),
         )?;
 
         collect_control_data_into(circuit, host_controls)?;
