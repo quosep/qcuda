@@ -90,9 +90,9 @@ fn collect_control_data(circuit: &Circuit) -> Result<Vec<u64>, CudaBackendError>
         .try_fold(0usize, |total, operation| {
             let count = match operation {
                 Operation::Gate(gate) => gate.controls.len(),
-                Operation::Barrier { .. }
-                | Operation::Measure { .. }
-                | Operation::Reset { .. } => 0,
+                Operation::Barrier { .. } | Operation::Measure { .. } | Operation::Reset { .. } => {
+                    0
+                }
             };
             total.checked_add(count).ok_or_else(|| {
                 CudaBackendError::HostAllocation("control buffer size overflow".to_owned())
