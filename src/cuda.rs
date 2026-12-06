@@ -164,7 +164,6 @@ impl From<cudarc::nvrtc::CompileError> for CudaBackendError {
     }
 }
 
-
 /// Information about an NVIDIA CUDA device.
 ///
 /// Memory values are a snapshot taken when the information is queried.
