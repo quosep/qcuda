@@ -41,6 +41,7 @@ after the query.
 - Qubit indexing: qubit 0 is the least-significant state-vector index bit, matching QSim.
 - Gates: I, X, Y, Z, H, S, Sdg, T, Tdg, Rx, Ry, Rz, CZ, SWAP.
 - Controls: positive and negative controls.
+- Repeated executions reuse the backend's device state/control buffers when their sizes match; executions sharing one backend are serialized around that workspace.
 - Measurement, reset, trajectory, and shots are not supported.
 
 Enable the `cuda` feature and create the backend only when a CUDA device and compatible runtime are available:
