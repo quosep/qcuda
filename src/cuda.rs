@@ -302,7 +302,7 @@ impl CudaBackend {
         if workspace
             .device_state
             .as_ref()
-            .map_or(true, |buffer| buffer.len() != scalar_count)
+            .is_none_or(|buffer| buffer.len() != scalar_count)
         {
             workspace.device_state = Some(self.stream.alloc_zeros(scalar_count)?);
         }
@@ -318,7 +318,7 @@ impl CudaBackend {
         if workspace
             .device_controls
             .as_ref()
-            .map_or(true, |buffer| buffer.len() != device_control_data.len())
+            .is_none_or(|buffer| buffer.len() != device_control_data.len())
         {
             workspace.device_controls = Some(self.stream.alloc_zeros(device_control_data.len())?);
         }
