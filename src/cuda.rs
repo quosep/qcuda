@@ -164,6 +164,76 @@ impl From<cudarc::nvrtc::CompileError> for CudaBackendError {
     }
 }
 
+
+/// Information about an NVIDIA CUDA device.
+///
+/// Memory values are a snapshot taken when the information is queried.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CudaDeviceInfo {
+    /// CUDA device ordinal.
+    pub ordinal: usize,
+    /// Human-readable device name.
+    pub name: String,
+    /// Compute capability as (major, minor).
+    pub compute_capability: (i32, i32),
+    /// Free device memory in bytes at query time.
+    pub free_memory_bytes: usize,
+    /// Total device memory in bytes.
+    pub total_memory_bytes: usize,
+}
+
+impl CudaDeviceInfo {
+    /// Enumerates CUDA devices visible to the current process.
+    ///
+    /// This initializes a temporary primary context for each device to query
+    /// its properties. A device that cannot create a context or report its
+    /// properties causes the enumeration to return an error.
+    pub fn enumerate() -> Result<Vec<Self>, CudaBackendError> {
+        let count = cudarc::driver::CudaContext::device_count()?;
+        let count = usize::try_from(count).map_err(|_| {
+            CudaBackendError::Driver("CUDA returned a negative device count".to_owned())
+        })?;
+
+        let mut devices = Vec::new();
+        devices
+            .try_reserve_exact(count)
+            .map_err(|error| CudaBackendError::HostAllocation(error.to_string()))?;
+
+        for ordinal in 0..count {
+            let context = cudarc::driver::CudaContext::new(ordinal)?;
+            let name = context.name()?;
+            let compute_capability = context.compute_capability()?;
+            let (free_memory_bytes, total_memory_bytes) = context.mem_get_info()?;
+
+            devices.push(Self {
+                ordinal,
+                name,
+                compute_capability,
+                free_memory_bytes,
+                total_memory_bytes,
+            });
+        }
+
+        Ok(devices)
+    }
+
+    /// Queries one CUDA device by ordinal.
+    pub fn query(ordinal: usize) -> Result<Self, CudaBackendError> {
+        let context = cudarc::driver::CudaContext::new(ordinal)?;
+        let name = context.name()?;
+        let compute_capability = context.compute_capability()?;
+        let (free_memory_bytes, total_memory_bytes) = context.mem_get_info()?;
+
+        Ok(Self {
+            ordinal,
+            name,
+            compute_capability,
+            free_memory_bytes,
+            total_memory_bytes,
+        })
+    }
+}
+
 /// Dense complex-f64 state-vector backend running gate kernels on an NVIDIA GPU.
 ///
 /// Create it only after confirming that a compatible CUDA driver and NVRTC
