@@ -80,7 +80,7 @@ fn build_circuit(num_qubits: u32, layers: usize, kind: WorkloadKind) -> Circuit 
                     let mut gate = GateOperation::new(Gate::X, vec![target]);
                     gate.controls.push(Control {
                         qubit: target - 1,
-                        value: (layer + target as usize) % 2 == 0,
+                        value: (layer + target as usize).is_multiple_of(2),
                     });
                     circuit.operations.push(Operation::Gate(gate));
                 }
