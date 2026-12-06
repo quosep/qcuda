@@ -348,9 +348,7 @@ impl CudaBackend {
                         .map(|parameter| parameter.value)
                         .unwrap_or(0.0);
                     let control_count = gate.controls.len();
-                    let state_buffer = device_state
-                        .as_mut()
-                        .expect("state buffer initialized");
+                    let state_buffer = device_state.as_mut().expect("state buffer initialized");
                     let control_buffer = device_controls
                         .as_ref()
                         .expect("control buffer initialized");
@@ -385,11 +383,9 @@ impl CudaBackend {
             }
         }
 
-        let result = self.stream.clone_dtoh(
-            device_state
-                .as_ref()
-                .expect("state buffer initialized"),
-        )?;
+        let result = self
+            .stream
+            .clone_dtoh(device_state.as_ref().expect("state buffer initialized"))?;
         let (amplitudes, remainder) = result.as_chunks::<2>();
         debug_assert!(remainder.is_empty());
         Ok(amplitudes
