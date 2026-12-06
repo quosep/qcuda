@@ -83,50 +83,20 @@ cargo test --features cuda -- --ignored
 
 ## Benchmarks
 
-Run the state-vector benchmark on a machine with a compatible NVIDIA driver
-and NVRTC runtime:
+Performance harnesses are maintained centrally in
+[quosep/benchmarks](https://github.com/quosep/benchmarks), rather than in this
+implementation repository. On a CUDA-capable NVIDIA machine with a compatible
+driver and NVRTC runtime, run the QCUDA suite from that repository:
 
 ```sh
-cargo bench --features cuda --bench statevector
+cargo bench --manifest-path qcuda/Cargo.toml --bench qcuda
 ```
 
-Pass a CUDA device ordinal after `--` to select a non-default device:
-
-```sh
-cargo bench --features cuda --bench statevector -- 1
-```
-
-The harness compares QSim's CPU reference implementation with QCUDA for
-8-, 12-, and 16-qubit circuits. It varies circuit depth (2 and 8 layers) and
-workload shape:
-
-- `single-qubit`: H and parameterized Ry gates on every qubit.
-- `entangling`: H and Rz gates on every qubit, with CZ gates between pairs.
-- `controlled`: H gates and singly controlled X gates, alternating positive
-  and negative control polarity.
-
-Each result reports total gate count, controlled-gate count, and total control
-count. A backend is initialized once per qubit count; the first workload
-reports initialization and its first execution with an empty workspace. Later
-workloads use the same backend after a warmup execution, so their measured
-workspace buffers have already been prepared. Repeated CUDA timings are
-medians of three samples of three executions each. CPU timings use three
-samples of one execution each to keep large state-vector reference runs
-manageable. Before timing each workload, the harness compares the CUDA state vector with
-QSim's CPU result and aborts if the maximum amplitude error exceeds
-`1e-9`. The measurements include host/device transfers and returned state
-allocation, so they represent end-to-end backend execution rather than
-kernel-only time.
-
-These benchmarks require actual CUDA hardware and are intentionally not part
-of CPU-only CI. Results depend on the GPU, driver, power state, and system load;
-do not compare results from different machines as if they were controlled
-measurements. No performance claim is made until the harness has been run on
-real hardware.
-
-A CUDA-enabled runtime requires a compatible NVIDIA driver and NVRTC library.
-The crate uses CUDA 13.3 bindings with dynamic loading; CUDA libraries are not
-required at link time.
+The suite covers state-vector workloads, checks CUDA results against QSim's
+CPU reference before timing, and reports end-to-end execution costs. See the
+benchmark repository's README for workload definitions and measurement
+guidance. GPU execution and timing are local/manual; CPU-only CI does not
+provide a CUDA device.
 
 ## Design
 
