@@ -112,8 +112,10 @@ workloads use the same backend after a warmup execution, so their measured
 workspace buffers have already been prepared. Repeated CUDA timings are
 medians of three samples of three executions each. CPU timings use three
 samples of one execution each to keep large state-vector reference runs
-manageable. The measurements include host/device transfers and returned
-state allocation, so they represent end-to-end backend execution rather than
+manageable. Before timing each workload, the harness compares the CUDA state vector with
+QSim's CPU result and aborts if the maximum amplitude error exceeds
+`1e-9`. The measurements include host/device transfers and returned state
+allocation, so they represent end-to-end backend execution rather than
 kernel-only time.
 
 These benchmarks require actual CUDA hardware and are intentionally not part
