@@ -343,24 +343,22 @@ impl CudaBackend {
                         .map(|parameter| parameter.value)
                         .unwrap_or(0.0);
                     let control_count = gate.controls.len();
+                    let state_buffer = workspace
+                        .device_state
+                        .as_mut()
+                        .expect("state buffer initialized");
+                    let control_buffer = workspace
+                        .device_controls
+                        .as_ref()
+                        .expect("control buffer initialized");
                     let mut builder = self.stream.launch_builder(&self.apply_gate);
-                    builder.arg(
-                        workspace
-                            .device_state
-                            .as_mut()
-                            .expect("state buffer initialized"),
-                    );
+                    builder.arg(state_buffer);
                     builder.arg(&dimension);
                     builder.arg(&gate_id);
                     builder.arg(&target0);
                     builder.arg(&target1);
                     builder.arg(&theta);
-                    builder.arg(
-                        workspace
-                            .device_controls
-                            .as_ref()
-                            .expect("control buffer initialized"),
-                    );
+                    builder.arg(control_buffer);
                     builder.arg(&control_offset);
                     builder.arg(&control_count);
                     // The kernel uses a fixed grid and a grid-stride loop so
