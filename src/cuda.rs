@@ -299,63 +299,56 @@ impl CudaBackend {
             .workspace
             .lock()
             .map_err(|_| CudaBackendError::WorkspacePoisoned)?;
+        let Workspace {
+            host_state,
+            host_controls,
+            host_result,
+            device_state,
+            device_controls,
+        } = &mut *workspace;
 
-        if workspace.host_state.capacity() < scalar_count {
-            workspace
-                .host_state
+        if host_state.capacity() < scalar_count {
+            host_state
                 .try_reserve_exact(scalar_count)
                 .map_err(|error| CudaBackendError::HostAllocation(error.to_string()))?;
         }
-        workspace.host_state.resize(scalar_count, 0.0);
-        workspace.host_state.fill(0.0);
-        workspace.host_state[0] = 1.0;
+        host_state.resize(scalar_count, 0.0);
+        host_state.fill(0.0);
+        host_state[0] = 1.0;
 
-        if workspace
-            .device_state
+        if device_state
             .as_ref()
             .is_none_or(|buffer| buffer.len() != scalar_count)
         {
-            workspace.device_state = Some(self.stream.alloc_zeros(scalar_count)?);
+            *device_state = Some(self.stream.alloc_zeros(scalar_count)?);
         }
         self.stream.memcpy_htod(
-            &workspace.host_state,
-            workspace
-                .device_state
+            host_state,
+            device_state
                 .as_mut()
                 .expect("state buffer initialized"),
         )?;
 
-        collect_control_data_into(circuit, &mut workspace.host_controls)?;
-        if workspace
-            .device_controls
+        collect_control_data_into(circuit, host_controls)?;
+        if device_controls
             .as_ref()
-            .is_none_or(|buffer| buffer.len() != workspace.host_controls.len())
+            .is_none_or(|buffer| buffer.len() != host_controls.len())
         {
-            workspace.device_controls =
-                Some(self.stream.alloc_zeros(workspace.host_controls.len())?);
+            *device_controls = Some(self.stream.alloc_zeros(host_controls.len())?);
         }
         self.stream.memcpy_htod(
-            &workspace.host_controls,
-            workspace
-                .device_controls
+            host_controls,
+            device_controls
                 .as_mut()
                 .expect("control buffer initialized"),
         )?;
 
-        if workspace.host_result.capacity() < scalar_count {
-            workspace
-                .host_result
+        if host_result.capacity() < scalar_count {
+            host_result
                 .try_reserve_exact(scalar_count)
                 .map_err(|error| CudaBackendError::HostAllocation(error.to_string()))?;
         }
-        workspace.host_result.resize(scalar_count, 0.0);
-
-        let Workspace {
-            device_state,
-            device_controls,
-            host_result,
-            ..
-        } = &mut *workspace;
+        host_result.resize(scalar_count, 0.0);
 
         let mut control_offset = 0usize;
         for operation in &circuit.operations {
