@@ -97,12 +97,24 @@ cargo bench --features cuda --bench statevector -- 1
 ```
 
 The harness compares QSim's CPU reference implementation with QCUDA for
-8-, 12-, and 16-qubit circuits. It reports backend initialization separately,
-then measures the first execution with an empty workspace and repeated
-executions after workspace reuse. Repeated timings are medians of five samples
-of ten executions each, after two warmup executions. The measurements include
-host/device transfers and output allocation, so they represent end-to-end
-backend execution rather than kernel-only time.
+8-, 12-, and 16-qubit circuits. It varies circuit depth (2 and 8 layers) and
+workload shape:
+
+- `single-qubit`: H and parameterized Ry gates on every qubit.
+- `entangling`: H and Rz gates on every qubit, with CZ gates between pairs.
+- `controlled`: H gates and singly controlled X gates, alternating positive
+  and negative control polarity.
+
+Each result reports total gate count, controlled-gate count, and total control
+count. A backend is initialized once per qubit count; the first workload
+reports initialization and its first execution with an empty workspace. Later
+workloads use the same backend after a warmup execution, so their measured
+workspace buffers have already been prepared. Repeated CUDA timings are
+medians of three samples of three executions each. CPU timings use three
+samples of one execution each to keep large state-vector reference runs
+manageable. The measurements include host/device transfers and returned
+state allocation, so they represent end-to-end backend execution rather than
+kernel-only time.
 
 These benchmarks require actual CUDA hardware and are intentionally not part
 of CPU-only CI. Results depend on the GPU, driver, power state, and system load;
