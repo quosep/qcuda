@@ -1,10 +1,12 @@
 use num_complex::Complex64;
 use quosep_qci::{Circuit, Gate, GateOperation, Operation, Parameter};
 use quosep_qcuda::{CudaBackend, CudaDeviceInfo};
-use quosep_qsim::{run_statevector, ExecutionBackend, ExecutionMode, ExecutionOutput, ExecutionRequest};
+use quosep_qsim::{
+    run_statevector, ExecutionBackend, ExecutionMode, ExecutionOutput, ExecutionRequest,
+};
 use std::error::Error;
 use std::hint::black_box;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 const LAYERS: usize = 8;
 const WARMUP_RUNS: usize = 2;
@@ -97,23 +99,22 @@ fn main() -> Result<(), Box<dyn Error>> {
         "CUDA device {}: {} (compute capability {}.{})",
         device.ordinal, device.name, device.compute_capability.0, device.compute_capability.1
     );
-
-    let initialization_started = Instant::now();
-    let backend = CudaBackend::new(device_ordinal)?;
-    println!(
-        "CUDA backend initialization (context + NVRTC compilation): {:.3} ms",
-        initialization_started.elapsed().as_secs_f64() * 1.0e3
-    );
-
-    let request = ExecutionRequest::new(ExecutionMode::StateVector, 0);
     println!(
         "Circuit: {} layers; warmup: {}; samples: {}; executions/sample: {}",
         LAYERS, WARMUP_RUNS, SAMPLES, ITERATIONS_PER_SAMPLE
     );
     println!();
 
+    let request = ExecutionRequest::new(ExecutionMode::StateVector, 0);
+
     for num_qubits in [8, 12, 16] {
         let circuit = build_circuit(num_qubits);
+
+        // Use a fresh backend per circuit size so every cold measurement starts
+        // with an empty workspace. Keep initialization outside the cold timing.
+        let initialization_started = Instant::now();
+        let backend = CudaBackend::new(device_ordinal)?;
+        let initialization_ns = initialization_started.elapsed().as_secs_f64() * 1.0e9;
 
         let cold_started = Instant::now();
         execute_cuda(&backend, &circuit, request)?;
@@ -135,6 +136,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         )?;
 
         println!("{num_qubits} qubits ({} operations):", circuit.operations.len());
+        println!("  CUDA backend initialization: {:.3} ms", initialization_ns / 1.0e6);
         println!("  CUDA first execution / cold workspace: {:.3} ms", cold_ns / 1.0e6);
         println!("  CUDA repeated execution / warm workspace: {:.3} ms", cuda_ns / 1.0e6);
         println!("  QSim CPU reference: {:.3} ms", cpu_ns / 1.0e6);
