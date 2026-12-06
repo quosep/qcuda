@@ -160,8 +160,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         device.ordinal, device.name, device.compute_capability.0, device.compute_capability.1
     );
     println!(
-        "qubits: {:?}; layers: {:?}; warmup: {}; samples: {}; executions/sample: {}",
-        QUBIT_COUNTS, LAYER_COUNTS, WARMUP_RUNS, SAMPLES, ITERATIONS_PER_SAMPLE
+        "qubits: {:?}; layers: {:?}; warmup: {}; samples: {}; CUDA executions/sample: {}; CPU executions/sample: {}",
+        QUBIT_COUNTS,
+        LAYER_COUNTS,
+        WARMUP_RUNS,
+        SAMPLES,
+        CUDA_ITERATIONS_PER_SAMPLE,
+        CPU_ITERATIONS_PER_SAMPLE
     );
     println!("Timings include transfers and returned state allocation.");
     println!();
