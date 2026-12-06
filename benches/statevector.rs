@@ -14,6 +14,7 @@ const SAMPLES: usize = 3;
 const CUDA_ITERATIONS_PER_SAMPLE: usize = 3;
 const CPU_ITERATIONS_PER_SAMPLE: usize = 1;
 const QUBIT_COUNTS: [u32; 3] = [8, 12, 16];
+const MAX_STATE_ERROR: f64 = 1.0e-9;
 
 #[derive(Clone, Copy)]
 enum WorkloadKind {
@@ -105,6 +106,38 @@ fn operation_counts(circuit: &Circuit) -> (usize, usize, usize) {
     )
 }
 
+fn validate_statevectors(
+    cpu: &[Complex64],
+    cuda: &[Complex64],
+) -> Result<f64, Box<dyn Error>> {
+    if cpu.len() != cuda.len() {
+        return Err(format!(
+            "state-vector length mismatch: CPU {}, CUDA {}",
+            cpu.len(),
+            cuda.len()
+        )
+        .into());
+    }
+
+    let mut max_error = 0.0_f64;
+    for (index, (cpu_amplitude, cuda_amplitude)) in cpu.iter().zip(cuda).enumerate() {
+        let error = (*cpu_amplitude - *cuda_amplitude).norm();
+        if !error.is_finite() {
+            return Err(format!("non-finite state-vector error at amplitude {index}").into());
+        }
+        max_error = max_error.max(error);
+    }
+
+    if max_error > MAX_STATE_ERROR {
+        return Err(format!(
+            "CUDA result differs from QSim: max amplitude error {max_error:e} exceeds {MAX_STATE_ERROR:e}"
+        )
+        .into());
+    }
+
+    Ok(max_error)
+}
+
 fn median_ns_per_execution<F>(
     mut execute: F,
     iterations: usize,
@@ -127,24 +160,19 @@ where
     Ok(measurements[measurements.len() / 2])
 }
 
-fn execute_cpu(circuit: &Circuit) -> Result<(), Box<dyn Error>> {
-    let state: Vec<Complex64> = run_statevector(black_box(circuit))?;
-    black_box(state);
-    Ok(())
+fn execute_cpu(circuit: &Circuit) -> Result<Vec<Complex64>, Box<dyn Error>> {
+    Ok(run_statevector(black_box(circuit))?)
 }
 
 fn execute_cuda(
     backend: &CudaBackend,
     circuit: &Circuit,
     request: ExecutionRequest,
-) -> Result<(), Box<dyn Error>> {
+) -> Result<Vec<Complex64>, Box<dyn Error>> {
     match backend.execute(black_box(circuit), request)? {
-        ExecutionOutput::StateVector(state) => {
-            black_box(state);
-        }
-        other => return Err(format!("unexpected CUDA output: {other:?}").into()),
+        ExecutionOutput::StateVector(state) => Ok(state),
+        other => Err(format!("unexpected CUDA output: {other:?}").into()),
     }
-    Ok(())
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -168,7 +196,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         CUDA_ITERATIONS_PER_SAMPLE,
         CPU_ITERATIONS_PER_SAMPLE
     );
-    println!("Timings include transfers and returned state allocation.");
+    println!(
+        "Timings include transfers and returned state allocation; correctness tolerance: {MAX_STATE_ERROR:e}."
+    );
     println!();
 
     let request = ExecutionRequest::new(ExecutionMode::StateVector, 0);
@@ -189,30 +219,48 @@ fn main() -> Result<(), Box<dyn Error>> {
 
                 let cold_ns = if first_execution {
                     let started = Instant::now();
-                    execute_cuda(&backend, &circuit, request)?;
+                    let _ = execute_cuda(&backend, &circuit, request)?;
                     first_execution = false;
                     Some(started.elapsed().as_secs_f64() * 1.0e9)
                 } else {
                     None
                 };
 
+                let mut checked_cuda_state = None;
                 for _ in 0..WARMUP_RUNS {
-                    execute_cuda(&backend, &circuit, request)?;
+                    let state = execute_cuda(&backend, &circuit, request)?;
+                    if checked_cuda_state.is_none() {
+                        checked_cuda_state = Some(state);
+                    }
                 }
 
+                let cpu_check = execute_cpu(&circuit)?;
+                let max_error = validate_statevectors(
+                    &cpu_check,
+                    checked_cuda_state
+                        .as_deref()
+                        .expect("at least one warmup execution is configured"),
+                )?;
+
                 let cuda_ns = median_ns_per_execution(
-                    || execute_cuda(&backend, &circuit, request),
+                    || {
+                        black_box(execute_cuda(&backend, &circuit, request)?);
+                        Ok(())
+                    },
                     CUDA_ITERATIONS_PER_SAMPLE,
                     SAMPLES,
                 )?;
                 let cpu_ns = median_ns_per_execution(
-                    || execute_cpu(&circuit),
+                    || {
+                        black_box(execute_cpu(&circuit)?);
+                        Ok(())
+                    },
                     CPU_ITERATIONS_PER_SAMPLE,
                     SAMPLES,
                 )?;
 
                 println!(
-                    "{num_qubits} qubits | {} layers | {} | {gate_count} gates |                      {controlled_gate_count} controlled gates | {control_count} controls",
+                    "{num_qubits} qubits | {} layers | {} | {gate_count} gates | {controlled_gate_count} controlled gates | {control_count} controls",
                     layers,
                     kind.name()
                 );
@@ -226,6 +274,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 println!("  CUDA reused workspace: {:.3} ms", cuda_ns / 1.0e6);
                 println!("  QSim CPU reference: {:.3} ms", cpu_ns / 1.0e6);
                 println!("  CPU / CUDA ratio: {:.2}x", cpu_ns / cuda_ns);
+                println!("  Max CPU/CUDA amplitude error: {max_error:.3e}");
                 println!();
             }
         }
