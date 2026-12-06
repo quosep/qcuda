@@ -7,6 +7,32 @@ The initial target is a dense complex-f64 state-vector backend implementing QSim
 - Default build: no CUDA dependency, toolkit, or GPU required.
 - `cuda` feature: enables the CUDA Driver and NVRTC implementation using `cudarc`.
 
+## Device discovery
+
+Enumerate visible CUDA devices and inspect their properties before selecting a
+backend device:
+
+```rust
+use quosep_qcuda::CudaDeviceInfo;
+
+for device in CudaDeviceInfo::enumerate()? {
+    println!(
+        "{}: {} (compute capability {}.{}, {:.2} GiB free / {:.2} GiB total)",
+        device.ordinal,
+        device.name,
+        device.compute_capability.0,
+        device.compute_capability.1,
+        device.free_memory_bytes as f64 / 1024_f64.powi(3),
+        device.total_memory_bytes as f64 / 1024_f64.powi(3),
+    );
+}
+```
+
+Use `CudaDeviceInfo::query(ordinal)` to inspect a single device. Device
+enumeration requires a working CUDA Driver; it is not a CPU-only operation.
+Memory availability is a point-in-time snapshot and can change immediately
+after the query.
+
 ## Initial backend
 
 - Stable ID: `nvidia.cuda.statevector`
