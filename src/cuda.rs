@@ -330,6 +330,11 @@ impl CudaBackend {
                 .expect("control buffer initialized"),
         )?;
 
+        let Workspace {
+            device_state,
+            device_controls,
+        } = &mut *workspace;
+
         let mut control_offset = 0usize;
         for operation in &circuit.operations {
             match operation {
@@ -343,12 +348,10 @@ impl CudaBackend {
                         .map(|parameter| parameter.value)
                         .unwrap_or(0.0);
                     let control_count = gate.controls.len();
-                    let state_buffer = workspace
-                        .device_state
+                    let state_buffer = device_state
                         .as_mut()
                         .expect("state buffer initialized");
-                    let control_buffer = workspace
-                        .device_controls
+                    let control_buffer = device_controls
                         .as_ref()
                         .expect("control buffer initialized");
                     let mut builder = self.stream.launch_builder(&self.apply_gate);
@@ -383,8 +386,7 @@ impl CudaBackend {
         }
 
         let result = self.stream.clone_dtoh(
-            workspace
-                .device_state
+            device_state
                 .as_ref()
                 .expect("state buffer initialized"),
         )?;
