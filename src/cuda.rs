@@ -83,6 +83,39 @@ fn validate_request_contract(
     }
 }
 
+fn collect_control_data(circuit: &Circuit) -> Result<Vec<u64>, CudaBackendError> {
+    let control_count = circuit.operations.iter().try_fold(0usize, |total, operation| {
+        let count = match operation {
+            Operation::Gate(gate) => gate.controls.len(),
+            Operation::Barrier { .. } | Operation::Measure { .. } | Operation::Reset { .. } => 0,
+        };
+        total.checked_add(count).ok_or_else(|| {
+            CudaBackendError::HostAllocation("control buffer size overflow".to_owned())
+        })
+    })?;
+
+    // Keep a non-null device pointer even when the circuit has no controls.
+    let mut controls = Vec::new();
+    controls
+        .try_reserve_exact(control_count.max(1))
+        .map_err(|error| CudaBackendError::HostAllocation(error.to_string()))?;
+
+    if control_count == 0 {
+        controls.push(0);
+        return Ok(controls);
+    }
+
+    for operation in &circuit.operations {
+        if let Operation::Gate(gate) = operation {
+            for control in &gate.controls {
+                controls.push((u64::from(control.qubit) << 1) | u64::from(control.value));
+            }
+        }
+    }
+
+    Ok(controls)
+}
+
 fn gate_code(gate: Gate) -> u32 {
     match gate {
         Gate::I => 0,
@@ -176,20 +209,7 @@ impl CudaBackend {
         host_state[0] = 1.0;
 
         let mut device_state = self.stream.clone_htod(&host_state)?;
-        let mut host_controls = Vec::new();
-        for operation in &circuit.operations {
-            if let Operation::Gate(gate) = operation {
-                for control in &gate.controls {
-                    host_controls.push((u64::from(control.qubit) << 1) | u64::from(control.value));
-                }
-            }
-        }
-        // Keep a non-null device pointer even when the circuit has no controls.
-        let device_control_data = if host_controls.is_empty() {
-            vec![0u64]
-        } else {
-            host_controls
-        };
+        let device_control_data = collect_control_data(circuit)?;
         let device_controls = self.stream.clone_htod(&device_control_data)?;
 
         let mut control_offset = 0usize;
@@ -278,6 +298,27 @@ impl ExecutionBackend for CudaBackend {
 mod tests {
     use super::*;
     use quosep_qci::{GateOperation, Parameter};
+
+    #[test]
+    fn control_data_uses_non_null_sentinel_for_uncontrolled_circuits() {
+        let circuit = Circuit::new(2);
+        assert_eq!(collect_control_data(&circuit).unwrap(), vec![0]);
+    }
+
+    #[test]
+    fn control_data_preserves_order_and_polarity() {
+        use quosep_qci::Control;
+
+        let mut circuit = Circuit::new(3);
+        let mut gate = GateOperation::new(Gate::X, vec![2]);
+        gate.controls = vec![
+            Control { qubit: 0, value: true },
+            Control { qubit: 1, value: false },
+        ];
+        circuit.operations.push(Operation::Gate(gate));
+
+        assert_eq!(collect_control_data(&circuit).unwrap(), vec![1, 2]);
+    }
 
     #[test]
     fn gate_codes_are_stable_and_dense() {
