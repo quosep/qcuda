@@ -41,7 +41,7 @@ after the query.
 - Qubit indexing: qubit 0 is the least-significant state-vector index bit, matching QSim.
 - Gates: I, X, Y, Z, H, S, Sdg, T, Tdg, Rx, Ry, Rz, CZ, SWAP.
 - Controls: positive and negative controls.
-- Repeated executions reuse the backend's device state/control buffers when their sizes match; executions sharing one backend are serialized around that workspace.
+- Repeated executions reuse host-side state/control staging buffers and the host result-transfer buffer. Device state/control buffers retain their high-water capacity and grow only when a later circuit needs more space; executions sharing one backend are serialized around that workspace. The returned `Vec<Complex64>` remains caller-owned and is allocated for each execution.
 - Measurement, reset, trajectory, and shots are not supported.
 
 Enable the `cuda` feature and create the backend only when a CUDA device and compatible runtime are available:
