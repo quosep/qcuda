@@ -308,7 +308,10 @@ impl CudaBackend {
         }
         self.stream.memcpy_htod(
             &host_state,
-            workspace.device_state.as_mut().expect("state buffer initialized"),
+            workspace
+                .device_state
+                .as_mut()
+                .expect("state buffer initialized"),
         )?;
 
         let device_control_data = collect_control_data(circuit)?;
