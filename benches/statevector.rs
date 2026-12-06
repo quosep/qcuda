@@ -106,10 +106,7 @@ fn operation_counts(circuit: &Circuit) -> (usize, usize, usize) {
     )
 }
 
-fn validate_statevectors(
-    cpu: &[Complex64],
-    cuda: &[Complex64],
-) -> Result<f64, Box<dyn Error>> {
+fn validate_statevectors(cpu: &[Complex64], cuda: &[Complex64]) -> Result<f64, Box<dyn Error>> {
     if cpu.len() != cuda.len() {
         return Err(format!(
             "state-vector length mismatch: CPU {}, CUDA {}",
