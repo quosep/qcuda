@@ -20,8 +20,8 @@ The initial target is a dense complex-f64 state-vector backend implementing QSim
 Enable the `cuda` feature and create the backend only when a CUDA device and compatible runtime are available:
 
 ```rust
-use quantulate_x_qcuda::CudaBackend;
-use quantulate_x_qsim::{BackendId, BackendRegistry};
+use quosep_qcuda::CudaBackend;
+use quosep_qsim::{BackendId, BackendRegistry};
 
 let backend = CudaBackend::new(0)?;
 let mut registry = BackendRegistry::new();
