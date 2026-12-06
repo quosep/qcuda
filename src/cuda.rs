@@ -150,6 +150,8 @@ pub enum CudaBackendError {
     StateVectorTooLarge(u32),
     #[error("host state-vector allocation failed: {0}")]
     HostAllocation(String),
+    #[error("CUDA workspace lock was poisoned by a previous panic")]
+    WorkspacePoisoned,
 }
 
 impl From<cudarc::driver::DriverError> for CudaBackendError {
@@ -233,16 +235,25 @@ impl CudaDeviceInfo {
     }
 }
 
+#[derive(Default)]
+struct Workspace {
+    device_state: Option<cudarc::driver::CudaSlice<f64>>,
+    device_controls: Option<cudarc::driver::CudaSlice<u64>>,
+}
+
 /// Dense complex-f64 state-vector backend running gate kernels on an NVIDIA GPU.
 ///
 /// Create it only after confirming that a compatible CUDA driver and NVRTC
 /// runtime are available. Kernel compilation happens once during construction.
+/// A backend reuses its device buffers and serializes executions that share
+/// this workspace.
 pub struct CudaBackend {
     _context: std::sync::Arc<cudarc::driver::CudaContext>,
     stream: std::sync::Arc<cudarc::driver::CudaStream>,
     _module: std::sync::Arc<cudarc::driver::CudaModule>,
     apply_gate: cudarc::driver::CudaFunction,
     device_ordinal: usize,
+    workspace: std::sync::Mutex<Workspace>,
 }
 
 impl CudaBackend {
@@ -260,6 +271,7 @@ impl CudaBackend {
             _module: module,
             apply_gate,
             device_ordinal,
+            workspace: std::sync::Mutex::new(Workspace::default()),
         })
     }
 
@@ -282,9 +294,39 @@ impl CudaBackend {
         host_state.resize(scalar_count, 0.0f64);
         host_state[0] = 1.0;
 
-        let mut device_state = self.stream.clone_htod(&host_state)?;
+        let mut workspace = self
+            .workspace
+            .lock()
+            .map_err(|_| CudaBackendError::WorkspacePoisoned)?;
+
+        if workspace
+            .device_state
+            .as_ref()
+            .map_or(true, |buffer| buffer.len() != scalar_count)
+        {
+            workspace.device_state = Some(self.stream.alloc_zeros(scalar_count)?);
+        }
+        self.stream.memcpy_htod(
+            &host_state,
+            workspace.device_state.as_mut().expect("state buffer initialized"),
+        )?;
+
         let device_control_data = collect_control_data(circuit)?;
-        let device_controls = self.stream.clone_htod(&device_control_data)?;
+        if workspace
+            .device_controls
+            .as_ref()
+            .map_or(true, |buffer| buffer.len() != device_control_data.len())
+        {
+            workspace.device_controls =
+                Some(self.stream.alloc_zeros(device_control_data.len())?);
+        }
+        self.stream.memcpy_htod(
+            &device_control_data,
+            workspace
+                .device_controls
+                .as_mut()
+                .expect("control buffer initialized"),
+        )?;
 
         let mut control_offset = 0usize;
         for operation in &circuit.operations {
@@ -300,13 +342,13 @@ impl CudaBackend {
                         .unwrap_or(0.0);
                     let control_count = gate.controls.len();
                     let mut builder = self.stream.launch_builder(&self.apply_gate);
-                    builder.arg(&mut device_state);
+                    builder.arg(workspace.device_state.as_mut().expect("state buffer initialized"));
                     builder.arg(&dimension);
                     builder.arg(&gate_id);
                     builder.arg(&target0);
                     builder.arg(&target1);
                     builder.arg(&theta);
-                    builder.arg(&device_controls);
+                    builder.arg(workspace.device_controls.as_ref().expect("control buffer initialized"));
                     builder.arg(&control_offset);
                     builder.arg(&control_count);
                     // The kernel uses a fixed grid and a grid-stride loop so
@@ -330,7 +372,9 @@ impl CudaBackend {
             }
         }
 
-        let result = self.stream.clone_dtoh(&device_state)?;
+        let result = self.stream.clone_dtoh(
+            workspace.device_state.as_ref().expect("state buffer initialized"),
+        )?;
         let (amplitudes, remainder) = result.as_chunks::<2>();
         debug_assert!(remainder.is_empty());
         Ok(amplitudes
