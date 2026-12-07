@@ -532,7 +532,7 @@ mod tests {
             targets: vec![1],
             params: vec![Parameter::angle_radians(0.25)],
             parameter_values: vec![],
-            controls: vec[],
+            controls: vec![],
             op_id: None,
         }));
         assert!(validate_request_contract(
