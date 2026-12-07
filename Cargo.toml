@@ -1,6 +1,6 @@
 [package]
 name = "quosep-qcuda"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Optional NVIDIA CUDA execution backends for Quosep"
 
@@ -15,7 +15,7 @@ cuda = [
 ]
 
 [dependencies]
-quosep-qci = { git = "https://github.com/quosep/qci", rev = "58230c4e90c189a62f125ded9116c4f4eea54140", default-features = false, optional = true }
+quosep-qci = { git = "https://github.com/quosep/qci", rev = "e449fa5bc9743557078e98579f15b56059ad557e", default-features = false, optional = true }
 quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "b62c496c02452ece42db77589fecb08f0cb7e66d", optional = true }
 num-complex = { version = "0.4", optional = true }
 thiserror = { version = "2", optional = true }
