@@ -606,6 +606,7 @@ mod tests {
                 gate,
                 targets: vec![qubit],
                 params: vec![Parameter::angle_radians(angle)],
+                parameter_values: vec![],
                 controls: vec![],
                 op_id: None,
             }));
