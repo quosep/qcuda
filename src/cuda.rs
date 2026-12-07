@@ -531,7 +531,8 @@ mod tests {
             gate: Gate::Rx,
             targets: vec![1],
             params: vec![Parameter::angle_radians(0.25)],
-            controls: vec![],
+            parameter_values: vec![],
+            controls: vec[],
             op_id: None,
         }));
         assert!(validate_request_contract(
