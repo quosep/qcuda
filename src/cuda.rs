@@ -96,9 +96,7 @@ fn collect_control_data_into(
                 Operation::Barrier { .. }
                 | Operation::Measure { .. }
                 | Operation::Reset { .. }
-                | Operation::IfElse { .. } => {
-                    0
-                }
+                | Operation::IfElse { .. } => 0,
             };
             total.checked_add(count).ok_or_else(|| {
                 CudaBackendError::HostAllocation("control buffer size overflow".to_owned())
