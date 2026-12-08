@@ -93,7 +93,10 @@ fn collect_control_data_into(
         .try_fold(0usize, |total, operation| {
             let count = match operation {
                 Operation::Gate(gate) => gate.controls.len(),
-                Operation::Barrier { .. } | Operation::Measure { .. } | Operation::Reset { .. } => {
+                Operation::Barrier { .. }
+                | Operation::Measure { .. }
+                | Operation::Reset { .. }
+                | Operation::IfElse { .. } => {
                     0
                 }
             };
@@ -390,8 +393,8 @@ impl CudaBackend {
                     control_offset += gate.controls.len();
                 }
                 Operation::Barrier { .. } => {}
-                Operation::Measure { .. } | Operation::Reset { .. } => {
-                    unreachable!("request preflight rejects measurement and reset")
+                Operation::Measure { .. } | Operation::Reset { .. } | Operation::IfElse { .. } => {
+                    unreachable!("request preflight rejects non-unitary and dynamic operations")
                 }
             }
         }
