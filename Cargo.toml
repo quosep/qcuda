@@ -3,6 +3,8 @@ name = "quosep-qcuda"
 version = "0.1.4"
 edition = "2021"
 description = "Optional NVIDIA CUDA execution backends for Quosep"
+repository = "https://github.com/quosep/qcuda"
+license = "Apache-2.0"
 
 [features]
 default = []
@@ -15,8 +17,8 @@ cuda = [
 ]
 
 [dependencies]
-quosep-qci = { git = "https://github.com/quosep/qci", rev = "31eeebd29d24e749f08ff4d49d131dfb54da0ba7", default-features = false, optional = true }
-quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "69ad4cb9cf0ae3833f5e65fa56848e4a7f3feb4f", optional = true }
+quosep-qci = { version = "0.4.0", git = "https://github.com/quosep/qci", rev = "31eeebd29d24e749f08ff4d49d131dfb54da0ba7", default-features = false, optional = true }
+quosep-qsim = { version = "0.4.0", git = "https://github.com/quosep/qsim", rev = "69ad4cb9cf0ae3833f5e65fa56848e4a7f3feb4f", optional = true }
 num-complex = { version = "0.4", optional = true }
 thiserror = { version = "2", optional = true }
 cudarc = { version = "0.19.10", optional = true, default-features = false, features = ["cuda-13030", "driver", "nvrtc", "dynamic-loading"] }
