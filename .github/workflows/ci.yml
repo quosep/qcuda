@@ -26,3 +26,5 @@ jobs:
         run: cargo test --lib --bins --tests --examples
       - name: CUDA feature tests (GPU runtime tests are ignored)
         run: cargo test --lib --bins --tests --examples --all-features
+      - name: Validate crate package contents
+        run: cargo package --list
