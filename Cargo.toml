@@ -5,6 +5,8 @@ edition = "2021"
 description = "Optional NVIDIA CUDA execution backends for Quosep"
 repository = "https://github.com/quosep/qcuda"
 license = "Apache-2.0"
+readme = "README.md"
+keywords = ["quantum", "cuda", "gpu", "simulation", "quosep"]
 
 [features]
 default = []
